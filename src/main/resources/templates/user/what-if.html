@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!-- /user/what-if (was user/what_if.php). The maths runs in the browser; nothing is saved. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h1 class="h4 fw-bold mb-1"><i class="fa-solid fa-sliders text-primary"></i> What-if Simulator</h1>
+                    <p class="text-body-secondary mb-0 small">
+                        <th:block th:if="${nMonths > 0}">Based on your average month over <span th:text="${periodText}"></span>. Nothing here is saved.</th:block><th:block th:unless="${nMonths > 0}">Add some income and expenses first, or type your own numbers below.</th:block>
+                    </p>
+                </div>
+                <form method="get" th:action="@{/user/what-if}" class="d-flex align-items-center gap-2">
+                    <label for="months" class="small text-body-secondary text-nowrap">Average over</label>
+                    <select id="months" name="months" class="form-select form-select-sm" onchange="this.form.submit()">
+                        <option th:each="m : ${ {3, 6, 12} }" th:value="${m}" th:selected="${m == months}" th:text="|last ${m} months|"></option>
+                    </select>
+                </form>
+            </div>
+
+            <div class="row g-4">
+                <!-- LEFT: the levers -->
+                <div class="col-lg-7">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-sm-6">
+                                    <label for="income" class="form-label small fw-semibold">Monthly income</label>
+                                    <div class="input-group"><span class="input-group-text">Rs.</span>
+                                        <input type="number" id="income" class="form-control" min="0" step="100" th:value="${avgIncome}"></div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="extra" class="form-label small fw-semibold">Extra income per month <span class="text-body-secondary fw-normal">(side job, raise)</span></label>
+                                    <div class="input-group"><span class="input-group-text">Rs.</span>
+                                        <input type="number" id="extra" class="form-control" min="0" step="100" value="0"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <span class="fw-semibold"><i class="fa-solid fa-scissors me-2"></i>Cut your spending</span>
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Quick presets">
+                                <button type="button" class="btn btn-outline-secondary" data-preset="10">All -10%</button>
+                                <button type="button" class="btn btn-outline-secondary" data-preset="20">All -20%</button>
+                                <button type="button" class="btn btn-outline-secondary" data-preset="0">Reset</button>
+                            </div>
+                        </div>
+                        <div class="card-body" id="sliders">
+                                <p th:if="${#lists.isEmpty(cats)}" class="text-body-secondary small mb-0">No expenses found in this period, so there is nothing to cut yet. You can still try extra income above.</p>
+                                <div class="mb-3" th:each="c : ${cats}">
+                                    <div class="d-flex justify-content-between align-items-baseline small">
+                                        <label th:for="|cut${c.id}|" class="fw-semibold"><i th:class="|${c.icon} me-1 text-body-secondary|"></i><span th:text="${c.name}"></span>
+                                            <span class="text-body-secondary fw-normal" th:text="|· ${@fmt.money(c.avg)}/month|"></span></label>
+                                        <span><span class="badge text-bg-primary" th:id="|pct${c.id}|">0%</span>
+                                              <span class="text-success ms-1" th:id="|save${c.id}|"></span></span>
+                                    </div>
+                                    <input type="range" class="form-range" th:id="|cut${c.id}|" th:data-cat="${c.id}" min="0" max="100" step="5" value="0">
+                                </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: the result -->
+                <div class="col-lg-5">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <label for="goal" class="form-label small fw-semibold">Goal</label>
+                            <select id="goal" class="form-select mb-2">
+                                <option th:each="g : ${goals}" th:value="${g.id}" th:text="|${g.name} (${@fmt.money(g.target - g.saved)} to go)|"></option>
+                                <option value="custom">Custom amount…</option>
+                            </select>
+                            <div class="input-group input-group-sm mb-3 d-none" id="customWrap">
+                                <span class="input-group-text">Amount still needed Rs.</span>
+                                <input type="number" id="customAmt" class="form-control" min="0" step="1000" value="100000">
+                            </div>
+                            <label for="share" class="form-label small fw-semibold d-flex justify-content-between">
+                                <span>Share of savings put towards this goal</span><span id="shareTxt">100%</span></label>
+                            <input type="range" class="form-range" id="share" min="10" max="100" step="5" value="100">
+
+                            <hr>
+                            <div class="row text-center g-2 mb-3">
+                                <div class="col-6"><div class="bg-body-tertiary rounded-3 p-2">
+                                    <div class="small text-body-secondary">Saving now</div>
+                                    <div class="fw-bold" id="baseSave">-</div><div class="small text-body-secondary" id="baseDate">-</div></div></div>
+                                <div class="col-6"><div class="bg-success-subtle rounded-3 p-2">
+                                    <div class="small text-body-secondary">With your changes</div>
+                                    <div class="fw-bold text-success" id="newSave">-</div><div class="small text-body-secondary" id="newDate">-</div></div></div>
+                            </div>
+                            <div class="display-6 fw-bold text-center mb-1" id="headline">-</div>
+                            <p class="text-center small text-body-secondary mb-3" id="summary"></p>
+                            <div class="alert small mb-3 py-2" id="deadlineBox" role="status"></div>
+                            <canvas id="projChart" height="220" aria-label="Savings projection chart"></canvas>
+                        </div>
+                    </div>
+                    <p class="small text-body-secondary"><i class="fa-solid fa-circle-info me-1"></i>
+                        Assumes every month looks like your average month, and the chosen share of what is left over goes to the goal. Real months vary.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+(function () {
+    const CUR = 'Rs.';
+    const cats = /*[[${cats}]]*/ [];
+    const goals = /*[[${goals}]]*/ [];
+    const MAX_MONTHS = 600;   // 50 years: treat anything longer as "not reachable"
+
+    const $ = id => document.getElementById(id);
+    const money = v => CUR + ' ' + Math.round(v).toLocaleString('en-IN');
+    const addMonths = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d; };
+    const monthYear = d => d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+    const monthsToReach = (need, perMonth) => need <= 0 ? 0 : (perMonth <= 0 ? Infinity : Math.ceil(need / perMonth));
+    const duration = n => !isFinite(n) || n > MAX_MONTHS ? 'never at this rate'
+        : n < 12 ? n + ' month' + (n === 1 ? '' : 's')
+        : Math.floor(n / 12) + ' yr' + (n % 12 ? ' ' + (n % 12) + ' mo' : '');
+
+    let chart = null;
+
+    function currentGoal() {
+        const v = $('goal').value;
+        $('customWrap').classList.toggle('d-none', v !== 'custom');
+        if (v === 'custom') return { name: 'your target', need: Math.max(0, +$('customAmt').value || 0), saved: 0, deadline: null };
+        const g = goals.find(x => String(x.id) === v);
+        return { name: g.name, need: Math.max(0, g.target - g.saved), saved: g.saved, target: g.target, deadline: g.deadline };
+    }
+
+    function update() {
+        const income = Math.max(0, +$('income').value || 0);
+        const extra  = Math.max(0, +$('extra').value || 0);
+        const share  = +$('share').value / 100;
+        $('shareTxt').textContent = $('share').value + '%';
+
+        let spend = 0, cutTotal = 0; const changes = [];
+        cats.forEach(c => {
+            const pct = +$('cut' + c.id).value;
+            const saved = c.avg * pct / 100;
+            spend += c.avg; cutTotal += saved;
+            $('pct' + c.id).textContent = pct ? '-' + pct + '%' : '0%';
+            $('save' + c.id).textContent = pct ? '+' + money(saved) : '';
+            if (pct) changes.push(c.name + ' by ' + pct + '%');
+        });
+
+        const baseMonthly = (income - spend) * share;
+        const newMonthly  = (income - spend + cutTotal + extra) * share;
+        const g = currentGoal();
+        const m0 = monthsToReach(g.need, baseMonthly);
+        const m1 = monthsToReach(g.need, newMonthly);
+
+        $('baseSave').textContent = money(baseMonthly) + '/mo';
+        $('newSave').textContent  = money(newMonthly) + '/mo';
+        $('baseDate').textContent = isFinite(m0) && m0 <= MAX_MONTHS ? 'done ' + monthYear(addMonths(m0)) : 'not reachable';
+        $('newDate').textContent  = isFinite(m1) && m1 <= MAX_MONTHS ? 'done ' + monthYear(addMonths(m1)) : 'not reachable';
+
+        // Headline + one-sentence summary
+        let head, sum;
+        if (g.need <= 0) { head = 'Already there'; sum = 'This goal is fully funded.'; }
+        else if (!isFinite(m1) || m1 > MAX_MONTHS) { head = 'Not yet reachable'; sum = 'You spend as much as you earn. Cut more or add income to start saving.'; }
+        else if (!isFinite(m0) || m0 > MAX_MONTHS) { head = duration(m1); sum = 'Today you are not saving anything towards this goal. With these changes you reach it in ' + duration(m1) + '.'; }
+        else if (g.need / baseMonthly - g.need / newMonthly >= 0.25) {
+            // exact (not rounded) gain, so small cuts still show up as weeks
+            const gain = g.need / baseMonthly - g.need / newMonthly;
+            head = gain >= 1 ? duration(Math.round(gain)) + ' sooner' : 'About ' + Math.max(1, Math.round(gain * 4.35)) + ' weeks sooner';
+            sum = (changes.length ? 'Cutting ' + changes.join(', ') : 'Your changes') + (extra ? (changes.length ? ' and adding ' : ' add ') + money(extra) + ' income' : '')
+                + ' frees ' + money(cutTotal + extra) + ' a month. You reach ' + g.name + ' in ' + duration(m1) + ' instead of ' + duration(m0) + '.';
+        } else { head = duration(m0); sum = 'Move a slider to see how much sooner you can reach ' + g.name + '.'; }
+        $('headline').textContent = head;
+        $('summary').textContent = sum;
+
+        // Deadline check
+        const box = $('deadlineBox');
+        if (g.deadline && g.need > 0) {
+            const dl = new Date(g.deadline + 'T00:00:00'), now = new Date();
+            const left = (dl.getFullYear() - now.getFullYear()) * 12 + dl.getMonth() - now.getMonth();
+            const needPerMonth = left > 0 ? g.need / left : g.need;
+            const ok = isFinite(m1) && m1 <= Math.max(left, 0);
+            box.className = 'alert small mb-3 py-2 ' + (ok ? 'alert-success' : 'alert-warning');
+            box.textContent = left <= 0
+                ? 'The deadline (' + monthYear(dl) + ') has passed.'
+                : (ok ? 'On track for your deadline of ' + monthYear(dl) + '.' : 'To make your deadline of ' + monthYear(dl) + ' you need ' + money(needPerMonth) + ' a month towards it.');
+        } else { box.className = 'd-none'; }
+
+        drawChart(g, baseMonthly, newMonthly, m0, m1);
+    }
+
+    function drawChart(g, base, now, m0, m1) {
+        const horizon = Math.min(MAX_MONTHS, Math.max(6, isFinite(m0) ? m0 : 0, isFinite(m1) ? m1 : 0, 12));
+        const start = g.saved || 0, target = start + g.need;
+        const labels = [], a = [], b = [], t = [];
+        const step = Math.max(1, Math.ceil(horizon / 36));
+        for (let i = 0; i <= horizon; i += step) {
+            labels.push(monthYear(addMonths(i)));
+            a.push(Math.min(target, start + Math.max(0, base) * i));
+            b.push(Math.min(target, start + Math.max(0, now) * i));
+            t.push(target);
+        }
+        const ds = [
+            { label: 'With changes', data: b, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.12)', fill: true, tension: .2, pointRadius: 0 },
+            { label: 'As now', data: a, borderColor: '#94a3b8', borderDash: [6, 4], tension: .2, pointRadius: 0 },
+            { label: 'Target', data: t, borderColor: '#ef4444', borderWidth: 1, pointRadius: 0 },
+        ];
+        if (chart) { chart.data.labels = labels; chart.data.datasets.forEach((d, i) => d.data = ds[i].data); chart.update('none'); return; }
+        chart = new Chart($('projChart'), {
+            type: 'line', data: { labels, datasets: ds },
+            options: { interaction: { mode: 'index', intersect: false },
+                plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } },
+                           tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': ' + money(c.raw) } } },
+                scales: { y: { beginAtZero: true, ticks: { callback: v => CUR + ' ' + Number(v).toLocaleString('en-IN') } },
+                          x: { ticks: { maxTicksLimit: 8 } } } }
+        });
+    }
+
+    document.querySelectorAll('#sliders input[type=range], #share').forEach(el => el.addEventListener('input', update));
+    ['income', 'extra', 'customAmt', 'goal'].forEach(id => $(id).addEventListener('input', update));
+    $('goal').addEventListener('change', update);
+    document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('#sliders input[type=range]').forEach(r => r.value = btn.dataset.preset);
+        update();
+    }));
+    update();
+})();
+</script>
+</body>
+</html>

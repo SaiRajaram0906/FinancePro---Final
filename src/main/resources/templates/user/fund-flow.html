@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- /user/fund-flow (was user/fund_flow.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form th:replace="~{user/fragments :: periodPicker('/user/fund-flow')}"></form>
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-transparent fw-semibold text-success">Sources of funds (income)</div>
+                        <table th:replace="~{user/fragments :: itemRows(${sources}, 'No income in this period')}"></table>
+                        <div class="card-footer bg-transparent d-flex justify-content-between fw-bold"><span>Total sources</span><span th:text="${@fmt.money(totalSources)}"></span></div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-transparent fw-semibold text-danger">Applications of funds (expenses)</div>
+                        <table th:replace="~{user/fragments :: itemRows(${uses}, 'No expenses in this period')}"></table>
+                        <div class="card-footer bg-transparent d-flex justify-content-between fw-bold"><span>Total applications</span><span th:text="${@fmt.money(totalUses)}"></span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="alert mt-4" th:classappend="${net.signum() >= 0} ? 'alert-success' : 'alert-danger'"
+                 th:text="${net.signum() >= 0} ? |Net increase in funds: ${@fmt.money(net)} (${periodLabel})| : |Net decrease in funds: ${@fmt.money(net.abs())} (${periodLabel})|"></div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

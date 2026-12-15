@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Small pieces shared by the user pages. Owned by the user teammate. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Year + month picker (month 0 = whole year). Use: <form th:replace="~{user/fragments :: periodPicker('/user/fund-flow')}"></form> -->
+<form th:fragment="periodPicker(action)" method="get" th:action="@{${action}}" class="d-flex flex-wrap gap-2 align-items-center mb-4 no-print">
+    <select name="month" class="form-select form-select-sm w-auto" aria-label="Month">
+        <option value="0" th:selected="${selMonth == 0}">Whole year</option>
+        <option th:each="n, st : ${monthNames}" th:value="${st.count}" th:selected="${st.count == selMonth}" th:text="${n}"></option>
+    </select>
+    <select name="year" class="form-select form-select-sm w-auto" aria-label="Year">
+        <option th:each="y : ${years}" th:value="${y}" th:selected="${y == selYear}" th:text="${y}"></option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Show</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+</form>
+
+<!-- Two-column statement table. items = list of Item(name, amount) -->
+<table th:fragment="itemRows(items, emptyText)" class="table table-sm mb-0">
+    <tbody>
+    <tr th:each="it : ${items}"><td th:text="${it.name}"></td><td class="text-end" th:text="${@fmt.money(it.amount)}"></td></tr>
+    <tr th:if="${#lists.isEmpty(items)}"><td colspan="2" class="text-body-secondary small" th:text="${emptyText}"></td></tr>
+    </tbody>
+</table>
+
+</body>
+</html>

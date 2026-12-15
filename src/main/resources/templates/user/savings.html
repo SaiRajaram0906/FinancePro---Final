@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- /user/savings (was user/savings_analytics.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form method="get" th:action="@{/user/savings}" class="d-flex gap-2 align-items-center mb-4">
+                <label for="year" class="small text-body-secondary">Year</label>
+                <select id="year" name="year" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                    <option th:each="y : ${years}" th:value="${y}" th:selected="${y == selYear}" th:text="${y}"></option>
+                </select>
+            </form>
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+                <div class="col"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+                    <div class="small text-body-secondary">Total saved</div>
+                    <div class="fs-4 fw-bold" th:classappend="${totalSavings.signum() >= 0} ? 'text-success' : 'text-danger'" th:text="${@fmt.money(totalSavings)}"></div>
+                    <div class="small text-body-secondary" th:text="|${savingsRate}% of income|"></div></div></div></div>
+                <div class="col"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+                    <div class="small text-body-secondary">Average per active month</div>
+                    <div class="fs-4 fw-bold text-primary" th:text="${@fmt.money(avgSavings)}"></div>
+                    <div class="small text-body-secondary" th:text="|${activeMonths} month(s) with entries|"></div></div></div></div>
+                <div class="col"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+                    <div class="small text-body-secondary">Best month</div>
+                    <div class="fs-4 fw-bold text-success" th:text="${best != null} ? ${@fmt.money(best)} : '-'"></div>
+                    <div class="small text-body-secondary" th:text="${bestMonth}"></div></div></div></div>
+                <div class="col"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+                    <div class="small text-body-secondary">Weakest month</div>
+                    <div class="fs-4 fw-bold text-danger" th:text="${worst != null} ? ${@fmt.money(worst)} : '-'"></div>
+                    <div class="small text-body-secondary" th:text="${worstMonth}"></div></div></div></div>
+            </div>
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-transparent fw-semibold">Income, expenses and savings by month</div>
+                <div class="card-body" style="height:320px;"><canvas id="savChart"></canvas></div>
+            </div>
+            <div class="card shadow-sm border-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Saved</th></tr></thead>
+                        <tbody>
+                        <tr th:each="l, st : ${labels}">
+                            <td th:text="${l}"></td>
+                            <td class="text-end text-success" th:text="${@fmt.money(inc[st.index])}"></td>
+                            <td class="text-end text-danger" th:text="${@fmt.money(exp[st.index])}"></td>
+                            <td class="text-end fw-semibold" th:classappend="${sav[st.index].signum() < 0} ? 'text-danger'" th:text="${@fmt.money(sav[st.index])}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+new Chart(document.getElementById('savChart'), {
+    data: {
+        labels: /*[[${labels}]]*/ [],
+        datasets: [
+            { type: 'bar', label: 'Income', data: /*[[${inc}]]*/ [], backgroundColor: 'rgba(23,185,120,0.8)', borderRadius: 4 },
+            { type: 'bar', label: 'Expenses', data: /*[[${exp}]]*/ [], backgroundColor: 'rgba(229,72,77,0.8)', borderRadius: 4 },
+            { type: 'line', label: 'Saved', data: /*[[${sav}]]*/ [], borderColor: '#2457d9', backgroundColor: '#2457d9', tension: .3 }
+        ]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { ticks: { callback: v => 'Rs.' + Number(v).toLocaleString('en-IN') } } } }
+});
+</script>
+</body>
+</html>

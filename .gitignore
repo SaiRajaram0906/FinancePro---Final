@@ -1,0 +1,9 @@
+target/
+.idea/
+*.iml
+.vscode/
+out/
+.DS_Store
+Thumbs.db
+application-local.properties
+uploads/

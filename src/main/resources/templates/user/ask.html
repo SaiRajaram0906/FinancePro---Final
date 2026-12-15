@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- /user/ask (was user/ask.php). Parser: user/smart/AskParser.java, answers: AskService.java -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <!-- Question box -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body p-4">
+                            <h2 class="h5 fw-bold mb-1"><i class="fa-solid fa-comment-dots text-primary me-2"></i>Ask a question</h2>
+                            <p class="text-body-secondary small mb-3">Answers come only from your own entries.</p>
+                            <form method="get" th:action="@{/user/ask}" role="search">
+                                <div class="input-group input-group-lg">
+                                    <input type="text" name="q" class="form-control" th:maxlength="${maxLen}"
+                                           placeholder="How much did I spend on food in June?"
+                                           th:value="${question}" aria-label="Your question" autofocus required>
+                                    <button class="btn btn-primary" type="submit"><i class="fa-solid fa-paper-plane"></i><span class="d-none d-sm-inline ms-2">Ask</span></button>
+                                </div>
+                            </form>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <a th:each="ex : ${examples}" class="btn btn-sm btn-outline-secondary rounded-pill" th:href="@{/user/ask(q=${ex})}" th:text="${ex}"></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Answer -->
+                    <div class="card shadow-sm border-0 mb-4" th:if="${plan != null}">
+                        <div class="card-body p-4">
+                            <div class="small text-body-secondary mb-2"><i class="fa-regular fa-circle-question me-1"></i><span th:text="${question}"></span></div>
+
+                            <div class="alert alert-warning mb-0" th:unless="${plan.understood}">
+                                <strong>I'm not sure what you mean.</strong>
+                                <div class="small mt-1" th:each="n : ${plan.notes}" th:text="${n}"></div>
+                                <div class="small mt-1">Try one of the examples, with a category and a period, such as "How much did I spend on rent this year?"</div>
+                            </div>
+
+                            <th:block th:if="${plan.understood}">
+                                <p class="fs-5 fw-semibold mb-2" th:text="${answer.headline}"></p>
+                                <p class="text-body-secondary mb-3" th:if="${answer.detail != null}" th:text="${answer.detail}"></p>
+
+                                <div class="mx-auto mb-3" th:if="${answer.chart != null}"
+                                     th:style="|max-width:${answer.chart.type == 'doughnut' ? '320px' : '520px'};|">
+                                    <canvas id="askChart"></canvas>
+                                </div>
+
+                                <div class="table-responsive" th:if="${answer.table != null}">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light"><tr>
+                                            <th th:each="c, st : ${answer.table.cols}" th:classappend="${st.last} ? 'text-end'" th:text="${c}"></th>
+                                        </tr></thead>
+                                        <tbody>
+                                        <tr th:each="row : ${answer.table.rows}">
+                                            <td th:each="cell, st : ${row}" th:classappend="${st.last} ? 'text-end fw-semibold'" th:text="${cell}"></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- How the question was understood, so the user can spot a wrong guess -->
+                                <hr class="my-3">
+                                <div class="small text-body-secondary">
+                                    <span class="me-1">How I read it:</span>
+                                    <span class="badge text-bg-light border" th:text="${intentName}"></span>
+                                    <span class="badge text-bg-light border" th:unless="${plan.intent == 'savings' or plan.intent == 'budget' or plan.intent == 'goals'}"
+                                          th:text="${plan.type == 'income'} ? 'Income' : 'Expenses'"></span>
+                                    <span class="badge text-bg-light border" th:if="${plan.categoryLabel != null}" th:text="|Category: ${plan.categoryLabel}|"></span>
+                                    <span class="badge text-bg-light border" th:if="${plan.search != null}" th:text="|Description contains: ${plan.search}|"></span>
+                                    <th:block th:if="${plan.intent == 'compare'}">
+                                        <span class="badge text-bg-light border" th:each="p : ${plan.periods}" th:text="${p.label}"></span>
+                                    </th:block>
+                                    <span class="badge text-bg-light border" th:if="${plan.intent != 'compare' and plan.intent != 'goals'}"
+                                          th:text="'Period: ' + ${plan.periodLabel} + (${plan.from != null and plan.from != plan.to} ? ' (' + ${@fmt.date(plan.from)} + ' to ' + ${@fmt.date(plan.to)} + ')' : '')"></span>
+                                    <div class="mt-1" th:each="n : ${plan.notes}"><i class="fa-solid fa-circle-info me-1"></i><span th:text="${n}"></span></div>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-4">
+                    <div class="card shadow-sm border-0 mb-4" th:unless="${#lists.isEmpty(history)}">
+                        <div class="card-header bg-transparent fw-semibold"><i class="fa-solid fa-clock-rotate-left me-2"></i>Recent questions</div>
+                        <div class="list-group list-group-flush">
+                            <a th:each="h : ${history}" class="list-group-item list-group-item-action small" th:href="@{/user/ask(q=${h})}" th:text="${h}"></a>
+                        </div>
+                    </div>
+
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent fw-semibold"><i class="fa-solid fa-lightbulb me-2 text-warning"></i>Things you can ask</div>
+                        <ul class="list-group list-group-flush small">
+                            <li class="list-group-item"><strong>Totals:</strong> how much did I spend on rent / earn from freelancing</li>
+                            <li class="list-group-item"><strong>Periods:</strong> today, this week, last month, in March, March 2026, from March to June, last 30 days, this year, this financial year, FY 2025-26</li>
+                            <li class="list-group-item"><strong>Top and biggest:</strong> what did I spend the most on, my biggest expense</li>
+                            <li class="list-group-item"><strong>Compare:</strong> compare May and June, this month vs last month</li>
+                            <li class="list-group-item"><strong>Also:</strong> average per month, how many times, show my expenses, how much did I save, am I over budget, my goals</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<th:block th:if="${answer != null and answer.chart != null}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+(function () {
+    const data = /*[[${answer.chart}]]*/ {};
+    const palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'];
+    new Chart(document.getElementById('askChart'), {
+        type: data.type,
+        data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: palette, borderWidth: data.type === 'doughnut' ? 2 : 0, borderRadius: data.type === 'bar' ? 6 : 0 }] },
+        options: {
+            plugins: { legend: { display: data.type === 'doughnut', position: 'bottom' },
+                       tooltip: { callbacks: { label: c => ' Rs. ' + Number(c.raw).toLocaleString('en-IN', { maximumFractionDigits: 2 }) } } },
+            scales: data.type === 'bar' ? { y: { beginAtZero: true } } : {}
+        }
+    });
+})();
+</script>
+</th:block>
+</body>
+</html>

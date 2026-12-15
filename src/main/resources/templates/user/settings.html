@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- /user/settings (was user/settings.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form method="post" th:action="@{/user/settings}" th:object="${s}" enctype="multipart/form-data">
+            <div class="row g-4 align-items-start">
+                <div class="col-12 col-xl-6">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <h2 class="h6 fw-semibold mb-3"><i class="fa-solid fa-palette text-primary me-1"></i> General</h2>
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold" for="currencySymbol">Currency symbol</label>
+                                    <input type="text" th:field="*{currencySymbol}" class="form-control" maxlength="10">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold" for="currencyPosition">Symbol position</label>
+                                    <select th:field="*{currencyPosition}" class="form-select">
+                                        <option value="prefix">Before (Rs. 100)</option><option value="suffix">After (100 Rs.)</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold" for="theme">Theme</label>
+                                    <select th:field="*{theme}" class="form-select"><option value="light">Light</option><option value="dark">Dark</option></select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold" for="largeExpenseThreshold">Large expense alert (Rs.)</label>
+                                    <input type="number" th:field="*{largeExpenseThreshold}" class="form-control" min="0" step="100">
+                                    <div class="form-text">You get a notification for any expense this big.</div>
+                                </div>
+                            </div>
+                            <div class="form-text mt-3">Currency settings are used on invoices. Other pages show Rs.</div>
+                        </div>
+                    </div>
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body">
+                            <h2 class="h6 fw-semibold mb-3"><i class="fa-solid fa-percent text-primary me-1"></i> Default GST rates (%)</h2>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="defaultCgst">CGST</label><input type="number" th:field="*{defaultCgst}" class="form-control" min="0" max="50" step="0.01"></div>
+                                <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="defaultSgst">SGST</label><input type="number" th:field="*{defaultSgst}" class="form-control" min="0" max="50" step="0.01"></div>
+                                <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="defaultUtgst">UTGST</label><input type="number" th:field="*{defaultUtgst}" class="form-control" min="0" max="50" step="0.01"></div>
+                                <div class="col-6 col-md-3"><label class="form-label small fw-semibold" for="defaultIgst">IGST</label><input type="number" th:field="*{defaultIgst}" class="form-control" min="0" max="50" step="0.01"></div>
+                            </div>
+                            <div class="form-text mt-2">New invoices start with these rates.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-6">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body">
+                            <h2 class="h6 fw-semibold mb-3"><i class="fa-solid fa-building text-primary me-1"></i> Company details (printed on invoices)</h2>
+                            <div class="row g-3">
+                                <div class="col-12"><label class="form-label small fw-semibold" for="companyName">Company name</label><input type="text" th:field="*{companyName}" class="form-control" maxlength="255"></div>
+                                <div class="col-12"><label class="form-label small fw-semibold" for="companyAddress">Address</label><textarea th:field="*{companyAddress}" class="form-control" rows="2"></textarea></div>
+                                <div class="col-md-6"><label class="form-label small fw-semibold" for="companyGstin">GSTIN</label><input type="text" th:field="*{companyGstin}" class="form-control" maxlength="50"></div>
+                                <div class="col-md-6"><label class="form-label small fw-semibold" for="companyPhone">Phone</label><input type="text" th:field="*{companyPhone}" class="form-control" maxlength="50"></div>
+                                <div class="col-md-6"><label class="form-label small fw-semibold" for="companyEmail">Email</label><input type="email" th:field="*{companyEmail}" class="form-control" maxlength="100"></div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold" for="logo">Invoice logo</label>
+                                    <input type="file" id="logo" name="logo" class="form-control" accept="image/jpeg,image/png">
+                                    <div class="form-text">JPG or PNG, up to 1 MB.</div>
+                                </div>
+                                <div class="col-12" th:if="*{invoiceLogo}"><img th:src="@{'/' + *{invoiceLogo}}" alt="Current logo" style="max-height:60px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-4 w-100"><i class="fa-solid fa-floppy-disk"></i> Save settings</button>
+                </div>
+            </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script th:inline="javascript" th:if="${applyTheme}">
+    // Saved a theme: remember it in the browser too (the dark-mode toggle reads localStorage)
+    localStorage.setItem('fp_theme', /*[[${applyTheme}]]*/ 'light');
+    document.body.classList.toggle('dark-theme', /*[[${applyTheme}]]*/ 'light' === 'dark');
+</script>
+</body>
+</html>

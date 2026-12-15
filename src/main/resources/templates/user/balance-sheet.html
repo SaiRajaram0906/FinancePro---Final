@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<!-- /user/balance-sheet (was user/balance_sheet.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form method="get" th:action="@{/user/balance-sheet}" class="d-flex flex-wrap gap-2 align-items-center mb-4 no-print">
+                <label class="small text-body-secondary" for="asOf">As on</label><input type="date" id="asOf" name="asOf" class="form-control form-control-sm w-auto" th:value="${asOf}">
+                <button class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Show</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            </form>
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-transparent text-center">
+                    <div class="fw-bold">Balance Sheet</div><div class="small text-body-secondary" th:text="|As on ${@fmt.date(asOf)}|"></div>
+                </div>
+                <div class="row g-0">
+                    <div class="col-md-6 border-end">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Liabilities</div>
+                        <div class="px-3 pt-2 small fw-semibold">Capital</div>
+                        <table th:replace="~{user/fragments :: itemRows(${capital}, '')}"></table>
+                        <table class="table table-sm mb-0"><tr class="table-light"><td class="ps-4">Capital total</td><td class="text-end fw-semibold" th:text="${@fmt.money(capitalTotal)}"></td></tr></table>
+                        <div class="px-3 pt-3 small fw-semibold">Current liabilities</div>
+                        <table th:replace="~{user/fragments :: itemRows(${liabilities}, 'None')}"></table>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Assets</div>
+                        <div class="px-3 pt-2 small fw-semibold">Current assets</div>
+                        <table th:replace="~{user/fragments :: itemRows(${assets}, 'None')}"></table>
+                    </div>
+                </div>
+                <div class="row g-0 border-top fw-bold">
+                    <div class="col-6 d-flex justify-content-between px-3 py-2 border-end"><span>Total</span><span th:text="${@fmt.money(totalLiabilities)}"></span></div>
+                    <div class="col-6 d-flex justify-content-between px-3 py-2"><span>Total</span><span th:text="${@fmt.money(totalAssets)}"></span></div>
+                </div>
+            </div>
+            <p class="small text-body-secondary mt-3"><i class="fa-solid fa-circle-info me-1"></i>
+                Cash, Bank and Card come from the payment mode of each entry. Unpaid and part-paid invoices count as debtors and as sales on credit.
+                Both sides always match, so there is no made-up opening capital.</p>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

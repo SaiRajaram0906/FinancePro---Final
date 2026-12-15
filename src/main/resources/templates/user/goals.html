@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<!-- /user/goals (was user/goals.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <th:block th:object="${form}">
+                <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span th:text="${#strings.listJoin(#fields.errors('*'), ' • ')}"></span>
+                </div>
+            </th:block>
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+                <div>
+                    <h1 class="h4 fw-bold mb-1"><i class="fa-solid fa-star text-warning"></i> Financial Goals</h1>
+                    <p class="text-body-secondary mb-0">Track your savings goals and milestones</p>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+                    <i class="fa-solid fa-plus"></i> New Goal
+                </button>
+            </div>
+
+            <div th:if="${#lists.isEmpty(goals)}" class="card shadow-sm border-0 mb-4">
+                <div class="card-body text-center text-body-secondary py-5">
+                    <i class="fa-solid fa-star fa-3x opacity-25 mb-3"></i>
+                    <h3 class="h6 text-body">No Goals Yet</h3>
+                    <p class="small mb-3">Create your first financial goal to start tracking your savings progress.</p>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addGoalModal"><i class="fa-solid fa-plus"></i> New Goal</button>
+                </div>
+            </div>
+
+            <div th:unless="${#lists.isEmpty(goals)}" class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-4 mb-4">
+                <div class="col" th:each="g : ${goals}">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-start gap-3 mb-3">
+                                <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px;">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </div>
+                                <div class="flex-grow-1 min-w-0">
+                                    <h3 class="h6 fw-bold mb-0 text-truncate" th:text="${g.name}"></h3>
+                                    <small class="text-body-secondary" th:text="|Deadline: ${@fmt.date(g.deadline)}|"></small>
+                                </div>
+                                <span class="badge rounded-pill" th:text="${g.priority}"
+                                      th:classappend="${g.priority?.name() == 'High'} ? 'text-bg-danger' : (${g.priority?.name() == 'Low'} ? 'text-bg-success' : 'text-bg-warning')"></span>
+                            </div>
+
+                            <div class="progress mb-2" role="progressbar" style="height:10px;">
+                                <div class="progress-bar" th:style="|width:${g.percent}%|"
+                                     th:classappend="${g.percent >= 100} ? 'bg-success' : (${g.percent >= 75} ? 'bg-primary' : (${g.percent >= 40} ? 'bg-warning' : 'bg-danger'))"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-body-secondary mb-3">
+                                <span><strong class="text-body" th:text="|${g.percent}%|"></strong> saved</span>
+                                <span th:text="|${@fmt.money(g.savedAmount)} / ${@fmt.money(g.targetAmount)}|"></span>
+                            </div>
+
+                            <div class="row g-2 small">
+                                <div class="col-6">
+                                    <div class="bg-body-tertiary rounded-2 p-2">
+                                        <div class="text-body-secondary">Remaining</div>
+                                        <div class="fw-bold" th:classappend="${g.remaining.signum() > 0} ? 'text-danger' : 'text-success'"
+                                             th:text="${g.remaining.signum() > 0} ? ${@fmt.money(g.remaining)} : '✓ Achieved!'"></div>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="bg-body-tertiary rounded-2 p-2">
+                                        <div class="text-body-secondary">Days Left</div>
+                                        <div class="fw-bold" th:classappend="${g.daysLeft < 0} ? 'text-danger' : (${g.daysLeft < 30} ? 'text-warning-emphasis' : 'text-body')"
+                                             th:text="${g.daysLeft < 0} ? 'Overdue' : |${g.daysLeft} days|"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 pt-0 pb-3 d-flex gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1"
+                                    data-bs-toggle="modal" data-bs-target="#updateModal"
+                                    th:attr="data-action=@{/user/goals/{id}/saved(id=${g.id})}, data-saved=${g.savedAmount}, data-goal-name=${g.name}">
+                                <i class="fa-solid fa-pen-to-square"></i> Update
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" title="Delete goal"
+                                    data-bs-toggle="modal" data-bs-target="#fpConfirmModal"
+                                    th:attr="data-confirm-action=@{/user/goals/{id}/delete(id=${g.id})}, data-confirm-text=|Delete the goal &quot;${g.name}&quot;?|">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Goal Modal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1" aria-labelledby="addGoalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" th:action="@{/user/goals}" th:object="${form}" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addGoalTitle"><i class="fa-solid fa-plus text-primary me-2"></i>Create New Goal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" for="name">Goal Name</label>
+                        <input type="text" th:field="*{name}" class="form-control" th:errorclass="is-invalid" placeholder="e.g. Emergency Fund" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="targetAmount">Target Amount (Rs.)</label>
+                        <input type="number" th:field="*{targetAmount}" class="form-control" th:errorclass="is-invalid" min="1" step="0.01" placeholder="50000" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="savedAmount">Already Saved (Rs.)</label>
+                        <input type="number" th:field="*{savedAmount}" class="form-control" th:errorclass="is-invalid" min="0" step="0.01">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="deadline">Deadline</label>
+                        <input type="date" th:field="*{deadline}" class="form-control" th:errorclass="is-invalid" th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold" for="priority">Priority</label>
+                        <select th:field="*{priority}" class="form-select">
+                            <option th:each="p : ${priorities}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-star"></i> Create Goal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Update Saved Amount Modal -->
+<div class="modal fade" id="updateModal" tabindex="-1" aria-labelledby="updateModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form method="post" th:action="@{/user/goals}" id="updateForm" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fs-6" id="updateModalTitle">Update Goal Progress</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label small fw-semibold" for="updateSavedAmt">Amount Saved So Far (Rs.)</label>
+                <input type="number" name="savedAmount" id="updateSavedAmt" class="form-control" min="0" step="0.01" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/base :: confirmModal}"></th:block>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script th:inline="javascript">
+document.getElementById('updateModal').addEventListener('show.bs.modal', function (ev) {
+    var b = ev.relatedTarget;
+    if (!b) return;
+    document.getElementById('updateForm').setAttribute('action', b.getAttribute('data-action'));
+    document.getElementById('updateSavedAmt').value = b.getAttribute('data-saved');
+    document.getElementById('updateModalTitle').textContent = 'Update: ' + b.getAttribute('data-goal-name');
+});
+// Re-open the "New Goal" box if the server found a mistake in it
+if (/*[[${reopenAddModal} == true]]*/ false) {
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addGoalModal')).show();
+}
+</script>
+</body>
+</html>

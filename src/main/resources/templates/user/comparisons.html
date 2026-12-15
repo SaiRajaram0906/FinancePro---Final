@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- /user/comparisons (was user/comparisons.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <!-- Mode tabs -->
+            <ul class="nav nav-pills mb-3">
+                <li class="nav-item"><a class="nav-link" th:classappend="${mode == 'month'} ? 'active'" th:href="@{/user/comparisons(mode='month')}">Month vs Month</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${mode == 'year'} ? 'active'" th:href="@{/user/comparisons(mode='year')}">Year vs Year</a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${mode == 'custom'} ? 'active'" th:href="@{/user/comparisons(mode='custom')}">Custom dates</a></li>
+            </ul>
+
+            <form method="get" th:action="@{/user/comparisons}" class="card shadow-sm border-0 mb-4">
+                <input type="hidden" name="mode" th:value="${mode}">
+                <div class="card-body row g-3 align-items-end">
+                    <th:block th:if="${mode == 'month'}">
+                        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Period A month</label>
+                            <select name="aMonth" class="form-select form-select-sm"><option th:each="n, st : ${monthNames}" th:value="${st.count}" th:selected="${st.count == aMonth}" th:text="${n}"></option></select></div>
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Year</label>
+                            <select name="aYear" class="form-select form-select-sm"><option th:each="y : ${years}" th:value="${y}" th:selected="${y == aYear}" th:text="${y}"></option></select></div>
+                        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Period B month</label>
+                            <select name="bMonth" class="form-select form-select-sm"><option th:each="n, st : ${monthNames}" th:value="${st.count}" th:selected="${st.count == bMonth}" th:text="${n}"></option></select></div>
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">Year</label>
+                            <select name="bYear" class="form-select form-select-sm"><option th:each="y : ${years}" th:value="${y}" th:selected="${y == bYear}" th:text="${y}"></option></select></div>
+                    </th:block>
+                    <th:block th:if="${mode == 'year'}">
+                        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Period A year</label>
+                            <select name="aYear" class="form-select form-select-sm"><option th:each="y : ${years}" th:value="${y}" th:selected="${y == aYear}" th:text="${y}"></option></select></div>
+                        <div class="col-6 col-md-3"><label class="form-label small fw-semibold">Period B year</label>
+                            <select name="bYear" class="form-select form-select-sm"><option th:each="y : ${years}" th:value="${y}" th:selected="${y == bYear}" th:text="${y}"></option></select></div>
+                        <div class="col-12 col-md-4"><label class="form-label small fw-semibold">Year type</label>
+                            <select name="fy" class="form-select form-select-sm">
+                                <option value="calendar" th:selected="${fy != 'fy'}">Calendar year (Jan-Dec)</option>
+                                <option value="fy" th:selected="${fy == 'fy'}">Financial year (Apr-Mar)</option></select></div>
+                    </th:block>
+                    <th:block th:if="${mode == 'custom'}">
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">A from</label><input type="date" name="aFrom" class="form-control form-control-sm" th:value="${aFrom}"></div>
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">A to</label><input type="date" name="aTo" class="form-control form-control-sm" th:value="${aTo}"></div>
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">B from</label><input type="date" name="bFrom" class="form-control form-control-sm" th:value="${bFrom}"></div>
+                        <div class="col-6 col-md-2"><label class="form-label small fw-semibold">B to</label><input type="date" name="bTo" class="form-control form-control-sm" th:value="${bTo}"></div>
+                    </th:block>
+                    <div class="col-auto"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-code-compare"></i> Compare</button></div>
+                </div>
+            </form>
+
+            <!-- Insights -->
+            <div class="vstack gap-2 mb-4">
+                <div th:each="ins : ${insights}" class="alert d-flex align-items-start gap-2 mb-0 py-2" th:classappend="|alert-${ins.type}|">
+                    <i class="fa-solid mt-1" th:classappend="${ins.icon}"></i><span th:text="${ins.msg}"></span></div>
+            </div>
+
+            <!-- KPI table -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th>Measure</th>
+                            <th class="text-end"><span class="badge text-bg-primary">A</span> <span th:text="${pa.label}"></span></th>
+                            <th class="text-end"><span class="badge text-bg-secondary">B</span> <span th:text="${pb.label}"></span></th>
+                            <th class="text-end">Difference</th><th class="text-end">Change</th></tr></thead>
+                        <tbody>
+                        <tr th:each="k : ${kpis}">
+                            <td class="fw-semibold"><i class="fa-solid me-2 text-body-secondary" th:classappend="${k.icon}"></i><span th:text="${k.label}"></span></td>
+                            <td class="text-end" th:text="${k.isPct} ? |${k.a}%| : ${@fmt.money(k.a)}"></td>
+                            <td class="text-end" th:text="${k.isPct} ? |${k.b}%| : ${@fmt.money(k.b)}"></td>
+                            <td class="text-end" th:classappend="|text-${k.tone()}|" th:text="${k.isPct} ? |${k.diff()} pts| : ${@fmt.money(k.diff())}"></td>
+                            <td class="text-end"><span class="badge" th:classappend="|text-bg-${k.tone()}|"
+                                th:text="(${k.change().signum() > 0} ? '▲ ' : (${k.change().signum() < 0} ? '▼ ' : '')) + ${k.change().abs()} + '%'"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-transparent fw-semibold">A vs B</div>
+                <div class="card-body" style="height:280px;"><canvas id="cmpChart"></canvas></div>
+            </div>
+
+            <!-- Category tables -->
+            <div class="row g-4">
+                <div class="col-12 col-xl-6" th:each="side : ${ {'expense', 'income'} }" th:with="rows=${side == 'expense'} ? ${catExpense} : ${catIncome}">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-transparent fw-semibold" th:text="${side == 'expense'} ? 'Expenses by category' : 'Income by category'"></div>
+                        <div th:if="${#lists.isEmpty(rows)}" class="card-body text-body-secondary text-center">No entries in either period</div>
+                        <div th:unless="${#lists.isEmpty(rows)}" class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light"><tr><th>Category</th><th class="text-end">A</th><th class="text-end">B</th><th class="text-end">Diff</th></tr></thead>
+                                <tbody>
+                                <tr th:each="r : ${rows}">
+                                    <td><i class="me-1 text-body-secondary" th:classappend="${r.icon}"></i><span th:text="${r.name}"></span></td>
+                                    <td class="text-end" th:text="${@fmt.money(r.a)}"></td>
+                                    <td class="text-end" th:text="${@fmt.money(r.b)}"></td>
+                                    <td class="text-end fw-semibold"
+                                        th:classappend="${r.diff().signum() == 0} ? '' : ((${r.diff().signum() > 0} == ${side == 'income'}) ? 'text-success' : 'text-danger')"
+                                        th:text="${@fmt.money(r.diff())}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script th:inline="javascript">
+new Chart(document.getElementById('cmpChart'), {
+    type: 'bar',
+    data: {
+        labels: ['Income', 'Expenses', 'Gross Profit', 'Net Profit', 'Budget'],
+        datasets: [
+            { label: /*[[${pa.label}]]*/ 'A', data: /*[[${ {pa.income, pa.expense, pa.grossProfit, pa.netProfit, pa.budget} }]]*/ [], backgroundColor: '#2457d9', borderRadius: 4 },
+            { label: /*[[${pb.label}]]*/ 'B', data: /*[[${ {pb.income, pb.expense, pb.grossProfit, pb.netProfit, pb.budget} }]]*/ [], backgroundColor: '#94a3b8', borderRadius: 4 }
+        ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } },
+        scales: { y: { ticks: { callback: v => 'Rs.' + Number(v).toLocaleString('en-IN') } } } }
+});
+</script>
+</body>
+</html>

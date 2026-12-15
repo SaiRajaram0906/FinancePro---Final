@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- /user/profile (was user/profile.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="row g-4 align-items-start">
+                <div class="col-12 col-xl-4">
+                    <div class="card shadow-sm border-0 text-center">
+                        <div class="card-body p-4">
+                            <div class="mx-auto mb-3 rounded-circle overflow-hidden d-flex align-items-center justify-content-center bg-primary text-white fs-1 fw-bold" style="width:96px;height:96px;">
+                                <img th:if="${user.hasPicture()}" th:src="@{'/' + ${user.profilePicture}}" alt="Profile picture" class="w-100 h-100" style="object-fit:cover;">
+                                <span th:unless="${user.hasPicture()}" th:text="${me.initial}">U</span>
+                            </div>
+                            <h2 class="h5 fw-bold mb-0" th:text="${user.fullName}"></h2>
+                            <div class="text-body-secondary small" th:text="${user.email}"></div>
+                            <span class="badge mt-2" th:classappend="${user.admin} ? 'text-bg-primary' : 'text-bg-secondary'" th:text="${user.admin} ? 'Admin' : 'User'"></span>
+                            <div class="small text-body-secondary mt-2" th:if="${user.createdAt}" th:text="|Member since ${@fmt.date(user.createdAt)}|"></div>
+                        </div>
+                        <ul class="list-group list-group-flush text-start small">
+                            <li class="list-group-item d-flex justify-content-between"><span>Income entries</span><strong th:text="|${stats.inc_rows} · ${@fmt.money(stats.inc_amt)}|"></strong></li>
+                            <li class="list-group-item d-flex justify-content-between"><span>Expense entries</span><strong th:text="|${stats.exp_rows} · ${@fmt.money(stats.exp_amt)}|"></strong></li>
+                            <li class="list-group-item d-flex justify-content-between"><span>Invoices</span><strong th:text="${stats.invoices}"></strong></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-12 col-xl-8">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body p-4">
+                            <h2 class="h6 fw-semibold mb-3"><i class="fa-solid fa-user-pen text-primary me-1"></i> Edit profile</h2>
+                            <!-- enctype is needed to upload a file -->
+                            <form method="post" th:action="@{/user/profile}" enctype="multipart/form-data">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold" for="fullName">Full name</label>
+                                        <input type="text" id="fullName" name="fullName" class="form-control" th:value="${user.fullName}" required minlength="3" maxlength="100">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold" for="phone">Phone</label>
+                                        <input type="text" id="phone" name="phone" class="form-control" th:value="${user.phone}" maxlength="10" placeholder="10-digit mobile">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold" for="email">Email</label>
+                                        <input type="email" id="email" class="form-control" th:value="${user.email}" disabled>
+                                        <div class="form-text">Email can't be changed.</div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold" for="picture">Profile picture</label>
+                                        <input type="file" id="picture" name="picture" class="form-control" accept="image/jpeg,image/png,image/webp,image/gif">
+                                        <div class="form-text">JPG, PNG, WebP or GIF, up to 2 MB.</div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary mt-4"><i class="fa-solid fa-floppy-disk"></i> Save changes</button>
+                                <a th:href="@{/user/change-password}" class="btn btn-outline-secondary mt-4 ms-2"><i class="fa-solid fa-lock"></i> Change password</a>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

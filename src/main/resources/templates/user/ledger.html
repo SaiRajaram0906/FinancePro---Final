@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- /user/ledger (was user/ledger.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form method="get" th:action="@{/user/ledger}" class="d-flex flex-wrap gap-2 align-items-center mb-4 no-print">
+                <select name="account" class="form-select form-select-sm w-auto" aria-label="Account">
+                    <option value="">All accounts</option>
+                    <option th:each="a : ${accounts}" th:value="${a}" th:selected="${a == account}" th:text="${a}"></option>
+                </select>
+                <label class="small text-body-secondary" for="from">From</label><input type="date" id="from" name="from" class="form-control form-control-sm w-auto" th:value="${from}">
+                <label class="small text-body-secondary" for="to">To</label><input type="date" id="to" name="to" class="form-control form-control-sm w-auto" th:value="${to}">
+                <button class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Show</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+            </form>
+            <div th:if="${#lists.isEmpty(ledgers)}" class="card shadow-sm border-0"><div class="card-body text-center text-body-secondary py-5">No entries in these dates.</div></div>
+            <div class="card shadow-sm border-0 mb-4" th:each="l : ${ledgers}">
+                <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold" th:text="${l.account}"></span>
+                    <span class="badge text-bg-light border" th:text="${l.type}"></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0 fp-statement">
+                        <thead class="table-light"><tr><th style="width:120px">Date</th><th>Particulars</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${l.rows}">
+                            <td class="small text-nowrap" th:text="${@fmt.date(r.date)}"></td>
+                            <td class="small" th:text="${r.narration}"></td>
+                            <td class="text-end" th:text="${r.debit.signum() > 0} ? ${@fmt.money(r.debit)} : ''"></td>
+                            <td class="text-end" th:text="${r.credit.signum() > 0} ? ${@fmt.money(r.credit)} : ''"></td>
+                            <td class="text-end fw-semibold" th:text="${@fmt.money(r.balance.abs())} + (${r.balance.signum() >= 0} ? ' Dr' : ' Cr')"></td>
+                        </tr>
+                        </tbody>
+                        <tfoot><tr><td></td><td>Closing balance</td><td class="text-end" th:text="${@fmt.money(l.totalDebit)}"></td><td class="text-end" th:text="${@fmt.money(l.totalCredit)}"></td>
+                            <td class="text-end" th:text="${@fmt.money(l.balance().abs())} + (${l.balance().signum() >= 0} ? ' Dr' : ' Cr')"></td></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

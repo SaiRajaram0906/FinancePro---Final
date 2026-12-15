@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- /admin/users (was admin/users.php). Owned by the admin teammate. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form method="get" th:action="@{/admin/users}" class="d-flex flex-wrap gap-2 align-items-center mb-4">
+                <input type="search" name="search" class="form-control form-control-sm w-auto" placeholder="Name or email" th:value="${search}" aria-label="Search users">
+                <select name="status" class="form-select form-select-sm w-auto" aria-label="Status">
+                    <option value="">All statuses</option>
+                    <option value="active" th:selected="${status == 'active'}">Active</option>
+                    <option value="blocked" th:selected="${status == 'blocked'}">Blocked</option>
+                </select>
+                <button class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm">Clear</a>
+                <span class="ms-auto small text-body-secondary" th:text="|${#lists.size(users)} user(s)|"></span>
+            </form>
+            <div class="card shadow-sm border-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th class="text-center">Income / expense entries</th><th>Joined</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                        <tr th:each="u : ${users}">
+                            <td class="small text-body-secondary" th:text="${u.user_id}"></td>
+                            <td class="fw-semibold" th:text="${u.full_name}"></td>
+                            <td class="small" th:text="${u.email}"></td>
+                            <td class="small" th:text="${u.phone ?: '-'}"></td>
+                            <td><span class="badge" th:classappend="${u.role == 'admin'} ? 'text-bg-primary' : 'text-bg-secondary'" th:text="${u.role}"></span></td>
+                            <td><span class="badge" th:classappend="${u.status == 'blocked'} ? 'text-bg-danger' : 'text-bg-success'" th:text="${u.status}"></span></td>
+                            <td class="text-center small" th:text="|${u.inc_cnt} / ${u.exp_cnt}|"></td>
+                            <td class="small text-nowrap" th:text="${@fmt.date(u.created_at)}"></td>
+                            <td class="text-end text-nowrap">
+                                <th:block th:if="${u.user_id != me.userId}">
+                                    <form method="post" th:action="@{/admin/users/{id}/toggle(id=${u.user_id})}" class="d-inline">
+                                        <button type="submit" class="btn btn-sm" th:classappend="${u.status == 'blocked'} ? 'btn-outline-success' : 'btn-outline-warning'"
+                                                th:text="${u.status == 'blocked'} ? 'Unblock' : 'Block'"></button>
+                                    </form>
+                                    <button th:if="${u.role == 'user'}" type="button" class="btn btn-sm btn-outline-danger" title="Delete user"
+                                            data-bs-toggle="modal" data-bs-target="#fpConfirmModal"
+                                            th:attr="data-confirm-action=@{/admin/users/{id}/delete(id=${u.user_id})},data-confirm-text=|Delete ${u.full_name} and ALL their income, expenses, budgets, goals and invoices? This cannot be undone.|"><i class="fa-solid fa-trash"></i></button>
+                                </th:block>
+                                <span th:if="${u.user_id == me.userId}" class="small text-body-secondary">you</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(users)}"><td colspan="9" class="text-center text-body-secondary py-4">No users match.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: confirmModal}"></th:block>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

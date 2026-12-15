@@ -1,0 +1,11 @@
+/* Small additions for the Spring Boot version (kept apart from the original PHP CSS files). */
+.notif-dot { position: absolute; top: -4px; right: -6px; background: var(--fp-danger); color: #fff;
+    font-size: .6rem; font-weight: bold; padding: 2px 5px; border-radius: 10px; }
+/* Accounting statements */
+.fp-statement th, .fp-statement td { padding: .5rem .75rem; }
+.fp-statement tfoot td { font-weight: 700; border-top: 2px solid var(--bs-border-color); }
+@media print {
+    .fp-sidebar, .fp-topbar, .no-print { display: none !important; }
+    .fp-main { margin-left: 0 !important; }
+    body { background: #fff !important; }
+}

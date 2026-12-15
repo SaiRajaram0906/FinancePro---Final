@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<!-- /user/notifications (was user/notifications.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h2 class="h6 fw-semibold mb-0" th:text="|${#lists.size(items)} notification${#lists.size(items) == 1 ? '' : 's'}|"></h2>
+                <div class="d-flex gap-2" th:unless="${#lists.isEmpty(items)}">
+                    <form method="post" th:action="@{/user/notifications/read-all}"><button class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-check-double"></i> Mark all read</button></form>
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#fpConfirmModal"
+                            th:attr="data-confirm-action=@{/user/notifications/delete-all}" data-confirm-text="Delete all notifications?"><i class="fa-solid fa-trash"></i> Delete all</button>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(items)}" class="card shadow-sm border-0">
+                <div class="card-body text-center text-body-secondary py-5">
+                    <i class="fa-solid fa-bell-slash fa-3x opacity-25 mb-3"></i>
+                    <h3 class="h6 text-body">You're all caught up</h3>
+                    <p class="small mb-0">Logins, invoices, large expenses and budget alerts show up here.</p>
+                </div>
+            </div>
+            <div th:unless="${#lists.isEmpty(items)}" class="card shadow-sm border-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item py-3 d-flex gap-3 align-items-start" th:each="n : ${items}"
+                        th:classappend="${n.is_read == 0 or n.is_read == false} ? 'bg-primary-subtle bg-opacity-25'">
+                        <span class="badge rounded-pill mt-1"
+                              th:classappend="${n.type == 'danger' or n.type == 'warning' or n.type == 'success'} ? |text-bg-${n.type}| : 'text-bg-info'">&nbsp;</span>
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold" th:text="${n.title}"></div>
+                            <div class="small text-body-secondary" th:text="${n.message}"></div>
+                            <div class="small text-body-secondary mt-1" th:text="${@fmt.dateTime(n.created_at)}"></div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <form th:if="${n.is_read == 0 or n.is_read == false}" method="post" th:action="@{/user/notifications/{id}/read(id=${n.id})}">
+                                <button class="btn btn-outline-secondary btn-sm" title="Mark read"><i class="fa-solid fa-check"></i></button></form>
+                            <form method="post" th:action="@{/user/notifications/{id}/delete(id=${n.id})}">
+                                <button class="btn btn-outline-danger btn-sm" title="Delete"><i class="fa-solid fa-xmark"></i></button></form>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: confirmModal}"></th:block>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- /user/invoices/{id} (was user/invoice_view.php). Print hides the sidebar (see spring-extra.css). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="d-flex gap-2 mb-3 no-print">
+                <a th:href="@{/user/invoices}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Back</a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / Save as PDF</button>
+            </div>
+            <div class="card shadow-sm border-0 mx-auto" style="max-width:860px;">
+                <div class="card-body p-4 p-md-5">
+                    <div class="d-flex justify-content-between flex-wrap gap-3 border-bottom pb-3 mb-4">
+                        <div>
+                            <img th:if="${s.invoiceLogo}" th:src="@{'/' + ${s.invoiceLogo}}" alt="Logo" style="max-height:60px;" class="mb-2 d-block">
+                            <div class="fs-4 fw-bold text-primary" th:text="${#strings.isEmpty(s.companyName)} ? 'FinancePro' : ${s.companyName}"></div>
+                            <div class="small text-body-secondary" th:if="${!#strings.isEmpty(s.companyAddress)}" th:text="${s.companyAddress}"></div>
+                            <div class="small text-body-secondary" th:text="${owner.fullName} + ' · ' + ${owner.email} + (${owner.phone} != null ? ' · ' + ${owner.phone} : '')"></div>
+                            <div class="small text-body-secondary" th:if="${!#strings.isEmpty(s.companyGstin)}" th:text="|GSTIN: ${s.companyGstin}|"></div>
+                        </div>
+                        <div class="text-md-end">
+                            <div class="h4 fw-bold mb-1">TAX INVOICE</div>
+                            <div class="fw-semibold" th:text="${inv.number}"></div>
+                            <div class="small" th:text="|Date: ${@fmt.date(inv.invoiceDate)}|"></div>
+                            <div class="small" th:if="${inv.dueDate}" th:text="|Due: ${@fmt.date(inv.dueDate)}|"></div>
+                            <span class="badge mt-1" th:text="${#strings.capitalize(inv.status.name())}"
+                                  th:classappend="${inv.status.name() == 'paid'} ? 'text-bg-success' : (${inv.status.name() == 'partial'} ? 'text-bg-warning' : 'text-bg-danger')"></span>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <div class="small text-uppercase text-body-secondary fw-semibold">Bill to</div>
+                        <div class="fw-bold" th:text="${inv.customerName}"></div>
+                        <div class="small text-body-secondary" th:if="${inv.customerEmail}" th:text="${inv.customerEmail}"></div>
+                        <div class="small text-body-secondary" th:if="${inv.customerPhone}" th:text="${inv.customerPhone}"></div>
+                        <div class="small text-body-secondary" th:if="${inv.customerAddress}" th:text="${inv.customerAddress}"></div>
+                    </div>
+                    <table class="table align-middle">
+                        <thead class="table-light"><tr><th>#</th><th>Product / service</th><th class="text-center">Qty</th><th class="text-end">Unit price</th><th class="text-end">Total</th></tr></thead>
+                        <tbody>
+                        <tr th:each="it, st : ${inv.items}">
+                            <td class="text-body-secondary" th:text="${st.count}"></td>
+                            <td th:text="${it.productName}"></td>
+                            <td class="text-center" th:text="${it.quantity}"></td>
+                            <td class="text-end" th:text="${@fmt.money(it.unitPrice)}"></td>
+                            <td class="text-end fw-semibold" th:text="${@fmt.money(it.lineTotal)}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div class="ms-auto" style="max-width:340px;">
+                        <div class="d-flex justify-content-between py-1"><span>Subtotal</span><span th:text="${@fmt.money(inv.subtotal)}"></span></div>
+                        <div class="d-flex justify-content-between py-1" th:if="${inv.cgstPercent.signum() > 0}"><span th:text="|CGST (${inv.cgstPercent}%)|"></span><span th:text="${@fmt.money(inv.cgstAmount)}"></span></div>
+                        <div class="d-flex justify-content-between py-1" th:if="${inv.sgstPercent.signum() > 0}"><span th:text="|SGST (${inv.sgstPercent}%)|"></span><span th:text="${@fmt.money(inv.sgstAmount)}"></span></div>
+                        <div class="d-flex justify-content-between py-1" th:if="${inv.utgstPercent.signum() > 0}"><span th:text="|UTGST (${inv.utgstPercent}%)|"></span><span th:text="${@fmt.money(inv.utgstAmount)}"></span></div>
+                        <div class="d-flex justify-content-between py-1" th:if="${inv.igstPercent.signum() > 0}"><span th:text="|IGST (${inv.igstPercent}%)|"></span><span th:text="${@fmt.money(inv.igstAmount)}"></span></div>
+                        <div class="d-flex justify-content-between py-2 border-top fw-bold fs-5"><span>Grand total</span><span class="text-primary" th:text="${@fmt.money(inv.grandTotal)}"></span></div>
+                    </div>
+                    <div class="mt-4 pt-3 border-top small text-body-secondary" th:if="${inv.notes}"><strong>Notes:</strong> <span th:text="${inv.notes}"></span></div>
+                    <div class="mt-5 text-center small text-body-secondary">Thank you for your business! Generated by FinancePro</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

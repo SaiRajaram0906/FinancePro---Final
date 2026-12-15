@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- /admin/categories (new in the Spring Boot version). Owned by the admin teammate. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent fw-semibold" th:text="${editing != null} ? 'Edit category' : 'Add a category'"></div>
+                        <div class="card-body">
+                            <form method="post" th:action="@{/admin/categories}">
+                                <input type="hidden" name="id" th:if="${editing != null}" th:value="${editing.category_id}">
+                                <div class="mb-3">
+                                    <label for="name" class="form-label small fw-semibold">Name</label>
+                                    <input type="text" id="name" name="name" class="form-control" maxlength="50" required th:value="${editing?.category_name}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="type" class="form-label small fw-semibold">Type</label>
+                                    <select id="type" name="type" class="form-select" th:disabled="${editing != null}">
+                                        <option value="expense" th:selected="${editing?.category_type == 'expense'}">Expense</option>
+                                        <option value="income" th:selected="${editing?.category_type == 'income'}">Income</option>
+                                    </select>
+                                    <div class="form-text" th:if="${editing != null}">The type cannot change once a category exists.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="group" class="form-label small fw-semibold">Accounting group</label>
+                                    <select id="group" name="group" class="form-select">
+                                        <option th:each="g : ${groups}" th:value="${g}" th:text="${g}" th:selected="${editing?.accounting_group == g}"></option>
+                                    </select>
+                                    <div class="form-text">Direct items go to the Trading Account; indirect ones to Profit &amp; Loss.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="icon" class="form-label small fw-semibold">Icon <span class="fw-normal text-body-secondary">(Font Awesome class)</span></label>
+                                    <input type="text" id="icon" name="icon" class="form-control" placeholder="fa-solid fa-tag" th:value="${editing?.icon_class}">
+                                </div>
+                                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                                <a th:if="${editing != null}" th:href="@{/admin/categories}" class="btn btn-outline-secondary">Cancel</a>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="card shadow-sm border-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light"><tr><th>Category</th><th>Type</th><th>Accounting group</th><th class="text-center">Used by</th><th class="text-end">Actions</th></tr></thead>
+                                <tbody>
+                                <tr th:each="c : ${cats}">
+                                    <td><i th:class="|${c.icon_class ?: 'fa-solid fa-tag'} me-2 text-body-secondary|"></i><span th:text="${c.category_name}"></span></td>
+                                    <td><span class="badge" th:classappend="${c.category_type == 'income'} ? 'text-bg-success' : 'text-bg-danger'" th:text="${c.category_type}"></span></td>
+                                    <td class="small" th:text="${c.accounting_group ?: '-'}"></td>
+                                    <td class="text-center small" th:text="|${c.used} entries|"></td>
+                                    <td class="text-end text-nowrap">
+                                        <a th:href="@{/admin/categories(edit=${c.category_id})}" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fa-solid fa-pen"></i></a>
+                                        <button th:if="${c.used == 0}" type="button" class="btn btn-sm btn-outline-danger" title="Delete"
+                                                data-bs-toggle="modal" data-bs-target="#fpConfirmModal"
+                                                th:attr="data-confirm-action=@{/admin/categories/{id}/delete(id=${c.category_id})},data-confirm-text=|Delete the category ${c.category_name}?|"><i class="fa-solid fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: confirmModal}"></th:block>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

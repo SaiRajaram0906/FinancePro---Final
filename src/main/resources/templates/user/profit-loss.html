@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- /user/profit-loss (was user/profit_loss.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form th:replace="~{user/fragments :: periodPicker('/user/profit-loss')}"></form>
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-transparent text-center">
+                    <div class="fw-bold">Profit &amp; Loss Account</div><div class="small text-body-secondary" th:text="${periodLabel}"></div>
+                </div>
+                <div class="row g-0">
+                    <div class="col-md-6 border-end">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Dr. Expenses</div>
+                        <table class="table table-sm mb-0" th:if="${gross.signum() < 0}"><tr><td>To Gross Loss b/d</td><td class="text-end" th:text="${@fmt.money(gross.abs())}"></td></tr></table>
+                        <table th:replace="~{user/fragments :: itemRows(${indExp}, 'No indirect expenses')}"></table>
+                        <table class="table table-sm mb-0" th:if="${net.signum() > 0}"><tr class="table-success"><td>To Net Profit</td><td class="text-end fw-semibold" th:text="${@fmt.money(net)}"></td></tr></table>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Cr. Income</div>
+                        <table class="table table-sm mb-0" th:if="${gross.signum() > 0}"><tr><td>By Gross Profit b/d</td><td class="text-end" th:text="${@fmt.money(gross)}"></td></tr></table>
+                        <table th:replace="~{user/fragments :: itemRows(${indInc}, 'No indirect income')}"></table>
+                        <table class="table table-sm mb-0" th:if="${net.signum() < 0}"><tr class="table-danger"><td>By Net Loss</td><td class="text-end fw-semibold" th:text="${@fmt.money(net.abs())}"></td></tr></table>
+                    </div>
+                </div>
+                <div class="row g-0 border-top fw-bold">
+                    <div class="col-6 d-flex justify-content-between px-3 py-2 border-end"><span>Total</span><span th:text="${@fmt.money(sideTotal)}"></span></div>
+                    <div class="col-6 d-flex justify-content-between px-3 py-2"><span>Total</span><span th:text="${@fmt.money(sideTotal)}"></span></div>
+                </div>
+            </div>
+            <div class="alert mt-4" th:classappend="${net.signum() >= 0} ? 'alert-success' : 'alert-danger'"
+                 th:text="${net.signum() >= 0} ? |Net profit: ${@fmt.money(net)}| : |Net loss: ${@fmt.money(net.abs())}|"></div>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

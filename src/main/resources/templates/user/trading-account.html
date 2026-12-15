@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- /user/trading-account (was user/trading_account.php) -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form th:replace="~{user/fragments :: periodPicker('/user/trading-account')}"></form>
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-transparent text-center">
+                    <div class="fw-bold">Trading Account</div><div class="small text-body-secondary" th:text="${periodLabel}"></div>
+                </div>
+                <div class="row g-0">
+                    <div class="col-md-6 border-end">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Dr. Direct expenses</div>
+                        <table th:replace="~{user/fragments :: itemRows(${direct}, 'No direct expenses (Purchases, Carriage Inward, Factory Wages)')}"></table>
+                        <table class="table table-sm mb-0" th:if="${gross.signum() > 0}"><tr class="table-success"><td>To Gross Profit c/d</td><td class="text-end fw-semibold" th:text="${@fmt.money(gross)}"></td></tr></table>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="px-3 pt-3 small fw-semibold text-uppercase text-body-secondary">Cr. Direct income</div>
+                        <table th:replace="~{user/fragments :: itemRows(${sales}, 'No direct income (Sales, Business)')}"></table>
+                        <table class="table table-sm mb-0" th:if="${gross.signum() < 0}"><tr class="table-danger"><td>By Gross Loss c/d</td><td class="text-end fw-semibold" th:text="${@fmt.money(gross.abs())}"></td></tr></table>
+                    </div>
+                </div>
+                <div class="row g-0 border-top fw-bold">
+                    <div class="col-6 d-flex justify-content-between px-3 py-2 border-end"><span>Total</span><span th:text="${@fmt.money(sideTotal)}"></span></div>
+                    <div class="col-6 d-flex justify-content-between px-3 py-2"><span>Total</span><span th:text="${@fmt.money(sideTotal)}"></span></div>
+                </div>
+            </div>
+            <div class="alert mt-4" th:classappend="${gross.signum() >= 0} ? 'alert-success' : 'alert-danger'"
+                 th:text="${gross.signum() >= 0} ? |Gross profit: ${@fmt.money(gross)}| : |Gross loss: ${@fmt.money(gross.abs())}|"></div>
+            <p class="small text-body-secondary">Which categories are "direct" is set per category (Admin → Categories).</p>
+
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

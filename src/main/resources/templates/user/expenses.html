@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- /user/expenses (was user/expenses.php). The income page is the same layout: keep the two in step. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <th:block th:object="${form}">
+                <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span th:text="${#strings.listJoin(#fields.errors('*'), ' • ')}"></span>
+                </div>
+            </th:block>
+
+            <div class="row g-4 align-items-start">
+                <!-- List -->
+                <div class="col-12 col-xl-8 order-2 order-xl-1">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent py-3">
+                            <h2 class="h6 mb-0 fw-semibold">Expense Records</h2>
+                            <small class="text-body-secondary">Total: <strong class="text-danger" th:text="${@fmt.money(filteredTotal)}"></strong></small>
+                        </div>
+                        <div class="card-body border-bottom">
+                            <form method="get" th:action="@{/user/expenses}" class="row g-2 align-items-center">
+                                <div class="col-12 col-md"><input type="text" name="search" class="form-control form-control-sm" placeholder="Search..." th:value="${fSearch}"></div>
+                                <div class="col-6 col-md-auto">
+                                    <select name="month" class="form-select form-select-sm" aria-label="Month">
+                                        <option value="0">All Months</option>
+                                        <option th:each="mi : ${#numbers.sequence(1, 12)}" th:value="${mi}" th:selected="${mi == fMonth}"
+                                                th:text="${T(java.time.Month).of(mi).getDisplayName(T(java.time.format.TextStyle).SHORT, T(java.util.Locale).ENGLISH)}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-auto">
+                                    <select name="year" class="form-select form-select-sm" aria-label="Year">
+                                        <option th:each="y : ${years}" th:value="${y}" th:selected="${y == fYear}" th:text="${y}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-auto">
+                                    <select name="cat" class="form-select form-select-sm" aria-label="Category">
+                                        <option value="0">All Categories</option>
+                                        <option th:each="c : ${cats}" th:value="${c.id}" th:selected="${c.id == fCat}" th:text="${c.name}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-filter"></i> Filter</button>
+                                    <a th:href="@{/user/expenses}" class="btn btn-outline-secondary btn-sm">Reset</a>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div th:if="${rows.empty}" class="card-body text-center text-body-secondary py-5">
+                            <i class="fa-solid fa-receipt fa-3x opacity-25 mb-3"></i>
+                            <h3 class="h6 text-body">No expense records</h3>
+                            <p class="small mb-0">Add your first expense using the form.</p>
+                        </div>
+                        <div th:unless="${rows.empty}" class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light"><tr><th>Category</th><th>Description</th><th>Date</th><th>Mode</th><th class="text-end">Amount</th><th class="text-end">Action</th></tr></thead>
+                                <tbody>
+                                <tr th:each="row : ${rows.content}">
+                                    <td class="text-nowrap"><i class="text-danger me-2" th:classappend="${row.category.iconClass}"></i><span th:text="${row.category.name}"></span></td>
+                                    <td class="small text-body-secondary" th:text="${row.description} ?: '—'"></td>
+                                    <td class="small text-nowrap" th:text="${@fmt.date(row.date)}"></td>
+                                    <td class="small" th:text="${row.paymentMode?.label}"></td>
+                                    <td class="fw-bold text-danger text-end text-nowrap" th:text="'-' + ${@fmt.money(row.amount)}"></td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-outline-danger btn-sm" title="Delete"
+                                                data-bs-toggle="modal" data-bs-target="#fpConfirmModal"
+                                                th:attr="data-confirm-action=@{/user/expenses/{id}/delete(id=${row.id})}"
+                                                data-confirm-text="Delete this expense?"><i class="fa-solid fa-trash"></i></button>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div th:if="${rows.totalPages > 1}" class="card-footer bg-transparent">
+                            <nav aria-label="Expense pages">
+                                <ul class="pagination pagination-sm justify-content-center mb-0">
+                                    <li class="page-item" th:each="p : ${#numbers.sequence(1, rows.totalPages)}" th:classappend="${p == rows.number + 1} ? 'active'">
+                                        <a class="page-link" th:href="@{/user/expenses(page=${p}, month=${fMonth}, year=${fYear}, cat=${fCat}, search=${fSearch})}" th:text="${p}"></a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Form -->
+                <div class="col-12 col-xl-4 order-1 order-xl-2">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body">
+                            <h2 class="h6 fw-semibold mb-3"><i class="fa-solid fa-plus text-danger me-1"></i> Add Expense</h2>
+                            <form method="post" th:action="@{/user/expenses}" th:object="${form}">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="amount">Amount (Rs.)</label>
+                                    <div class="input-group"><span class="input-group-text">Rs.</span>
+                                        <input type="number" th:field="*{amount}" class="form-control" th:errorclass="is-invalid" min="0.01" step="0.01" placeholder="0.00" required></div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="categoryId">Category</label>
+                                    <select th:field="*{categoryId}" class="form-select" th:errorclass="is-invalid" required>
+                                        <option value="">Select category</option>
+                                        <option th:each="c : ${cats}" th:value="${c.id}" th:text="${c.name}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="date">Date</label>
+                                    <input type="date" th:field="*{date}" class="form-control" th:errorclass="is-invalid" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="paymentMode">Payment Mode</label>
+                                    <select th:field="*{paymentMode}" class="form-select">
+                                        <option th:each="m : ${modes}" th:value="${m}" th:text="${m.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="description">Description (optional)</label>
+                                    <textarea th:field="*{description}" class="form-control" rows="2" placeholder="Notes about this expense..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-danger w-100"><i class="fa-solid fa-plus"></i> Add Expense</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<th:block th:replace="~{layout/base :: confirmModal}"></th:block>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>

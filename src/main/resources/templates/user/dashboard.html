@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${pageTitle})}"></head>
+<body>
+<div class="fp-layout">
+    <nav th:replace="~{layout/base :: sidebar}"></nav>
+    <div class="fp-main">
+        <header th:replace="~{layout/base :: topbar}"></header>
+        <div class="fp-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <!-- Summary Cards -->
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+                <div class="col" th:each="c : ${summaryCards}">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body d-flex align-items-center gap-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 th:classappend="|bg-${c.tone}-subtle text-${c.tone}|" style="width:52px;height:52px;">
+                                <i class="fa-solid fa-lg" th:classappend="${c.icon}"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="small text-body-secondary" th:text="${c.label}"></div>
+                                <div class="fs-4 fw-bold text-truncate"
+                                     th:classappend="${c.tone == 'warning'} ? 'text-warning-emphasis' : |text-${c.tone}|" th:text="${c.value}"></div>
+                                <div class="small text-body-secondary" th:text="${c.sub}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accounting KPIs -->
+            <h2 class="h6 fw-semibold text-body-secondary mb-2">Accounting KPIs</h2>
+            <div class="row row-cols-2 row-cols-md-3 row-cols-xxl-6 g-3 mb-4">
+                <div class="col" th:each="c : ${kpiCards}">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body d-flex align-items-center gap-2 p-3">
+                            <div class="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                                 th:classappend="|bg-${c.tone}-subtle text-${c.tone}|" style="width:38px;height:38px;">
+                                <i class="fa-solid" th:classappend="${c.icon}"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="small text-body-secondary text-truncate" th:text="${c.label}"></div>
+                                <div class="fw-bold text-truncate"
+                                     th:classappend="${c.tone == 'warning'} ? 'text-warning-emphasis' : |text-${c.tone}|" th:text="${c.value}"></div>
+                                <div class="small text-body-secondary" th:if="${c.sub}" th:text="${c.sub}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Finance Insights (rule-based) -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <div class="rounded-3 bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width:36px;height:36px;">
+                            <i class="fa-solid fa-brain"></i>
+                        </div>
+                        <div>
+                            <h3 class="h6 fw-bold mb-0">Finance Insights</h3>
+                            <small class="text-body-secondary">Rule-based analysis of your financial patterns</small>
+                        </div>
+                    </div>
+                    <div class="vstack gap-2">
+                        <div th:each="ins : ${insights}" class="alert d-flex align-items-start gap-2 mb-0 py-2" role="status"
+                             th:classappend="|alert-${ins.type}|">
+                            <i class="fa-solid mt-1 flex-shrink-0" th:classappend="${ins.icon}"></i>
+                            <span th:text="${ins.msg}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-lg-5">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-transparent border-0 pt-3">
+                            <h3 class="h6 fw-semibold mb-0">Income vs Expenses</h3>
+                            <small class="text-body-secondary" th:text="${monthLabel}"></small>
+                        </div>
+                        <div class="card-body d-flex justify-content-center" style="height:260px;">
+                            <canvas id="donutChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-7">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-transparent border-0 pt-3">
+                            <h3 class="h6 fw-semibold mb-0">Monthly Trend</h3>
+                            <small class="text-body-secondary">Last 6 months</small>
+                        </div>
+                        <div class="card-body" style="height:260px;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Transactions + Top Expenses -->
+            <div class="row g-4 align-items-start">
+                <div class="col-12 col-xl-8">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <h3 class="h6 fw-semibold mb-0">Recent Transactions</h3>
+                                <small class="text-body-secondary">Latest income &amp; expenses</small>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <a th:href="@{/user/income}" class="btn btn-outline-secondary">Income</a>
+                                <a th:href="@{/user/expenses}" class="btn btn-outline-secondary">Expenses</a>
+                            </div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(recent)}" class="card-body text-center text-body-secondary py-5">
+                            <i class="fa-solid fa-inbox fa-3x opacity-25 mb-3"></i>
+                            <h4 class="h6 text-body">No transactions yet</h4>
+                            <p class="small">Start by adding your income or expenses.</p>
+                            <a th:href="@{/user/income}" class="btn btn-primary btn-sm">Add Income</a>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(recent)}" class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr><th>Category</th><th>Description</th><th>Date</th><th class="text-end">Amount</th><th>Type</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="tx : ${recent}" th:with="inc=${tx.type == 'income'}">
+                                        <td class="text-nowrap"><i class="text-primary me-2" th:classappend="${tx.icon_class}"></i><span th:text="${tx.category_name}"></span></td>
+                                        <td class="small text-body-secondary" th:text="${tx.description} ?: '—'"></td>
+                                        <td class="small text-body-secondary text-nowrap" th:text="${@fmt.date(tx.txn_date)}"></td>
+                                        <td class="fw-bold text-end text-nowrap" th:classappend="${inc} ? 'text-success' : 'text-danger'"
+                                            th:text="(${inc} ? '+' : '-') + ${@fmt.money(tx.amount)}"></td>
+                                        <td><span class="badge rounded-pill" th:classappend="${inc} ? 'text-bg-success' : 'text-bg-danger'"
+                                                  th:text="${inc} ? 'Income' : 'Expense'"></span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-4">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-transparent border-0 pt-3">
+                            <h3 class="h6 fw-semibold mb-0">Top Expenses</h3>
+                            <small class="text-body-secondary">By category this month</small>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${#lists.isEmpty(topCats)}" class="text-center text-body-secondary py-4">
+                                <i class="fa-solid fa-chart-pie fa-2x opacity-25 mb-2"></i>
+                                <p class="small mb-0">No expense data yet</p>
+                            </div>
+                            <div class="mb-3" th:each="cat : ${topCats}">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="fw-semibold"><i class="text-danger me-1" th:classappend="${cat.icon_class}"></i><span th:text="${cat.category_name}"></span></span>
+                                    <span class="text-body-secondary" th:text="${@fmt.money(cat.total)}"></span>
+                                </div>
+                                <div class="progress" role="progressbar" style="height:8px;">
+                                    <div class="progress-bar"
+                                         th:classappend="${cat.pct > 80} ? 'bg-danger' : (${cat.pct > 50} ? 'bg-warning' : 'bg-primary')"
+                                         th:style="|width:${cat.pct}%|"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div><!-- /.fp-content -->
+    </div><!-- /.fp-main -->
+</div><!-- /.fp-layout -->
+
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<!-- th:inline="javascript" turns ${...} into proper JS values (numbers, arrays) -->
+<script th:inline="javascript">
+const totalIncome  = /*[[${totalIncome}]]*/ 0;
+const totalExpense = /*[[${totalExpense}]]*/ 0;
+const trendLabels  = /*[[${trend.labels}]]*/ [];
+const trendIncome  = /*[[${trend.income}]]*/ [];
+const trendExpense = /*[[${trend.expense}]]*/ [];
+const rs = v => ' Rs. ' + Number(v).toLocaleString('en-IN', {minimumFractionDigits: 2});
+
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+
+new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: { labels: ['Income', 'Expenses'],
+            datasets: [{ data: [totalIncome, totalExpense], backgroundColor: ['#17b978', '#e5484d'], borderWidth: 0, hoverOffset: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '70%',
+        plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyle: 'circle' } },
+                   tooltip: { callbacks: { label: ctx => rs(ctx.parsed) } } } }
+});
+
+new Chart(document.getElementById('trendChart'), {
+    type: 'bar',
+    data: { labels: trendLabels, datasets: [
+        { label: 'Income',   data: trendIncome,  backgroundColor: 'rgba(23,185,120,0.85)', borderRadius: 6, borderSkipped: false },
+        { label: 'Expenses', data: trendExpense, backgroundColor: 'rgba(229,72,77,0.85)', borderRadius: 6, borderSkipped: false } ] },
+    options: { responsive: true, maintainAspectRatio: false,
+        scales: { x: { grid: { display: false } },
+                  y: { grid: { color: '#f0f4fc' }, ticks: { callback: v => 'Rs.' + v.toLocaleString('en-IN') } } },
+        plugins: { legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16 } },
+                   tooltip: { callbacks: { label: ctx => rs(ctx.parsed.y) } } } }
+});
+</script>
+</body>
+</html>
